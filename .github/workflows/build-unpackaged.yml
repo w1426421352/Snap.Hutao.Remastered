@@ -1,4 +1,4 @@
-name: Build Unpackaged
+﻿name: Build Unpackaged
 
 on:
   workflow_dispatch:
@@ -30,10 +30,12 @@ jobs:
           git checkout -f ${{ github.sha }}
           if ($LASTEXITCODE -ne 0) { throw "git checkout failed" }
 
-      - name: Setup .NET
+      - name: Setup .NET (with NuGet cache)
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11
+          cache: true
+          cache-dependency-path: Directory.Packages.props
 
       - name: Build (Release, x64, incremental)
         shell: pwsh
@@ -42,7 +44,7 @@ jobs:
             -c Release -p:Platform=x64 `
             -p:RunAnalyzers=false -p:EnforceCodeStyleInBuild=false `
             -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false `
-            -m
+            --no-restore -m
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -57,3 +59,4 @@ jobs:
         with:
           path: .
           key: workspace-${{ github.run_id }}
+

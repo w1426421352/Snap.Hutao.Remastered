@@ -2,10 +2,10 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core;
+using Snap.Hutao.Remastered.Core.Threading;
 using Snap.Hutao.Remastered.Model.Intrinsic;
 using Snap.Hutao.Remastered.Service.Game.Configuration;
 using Snap.Hutao.Remastered.Service.Game.FileSystem;
-using Snap.Hutao.Remastered.Service.Game.PathAbstraction;
 using Snap.Hutao.Remastered.Service.Game.Package;
 using Snap.Hutao.Remastered.Service.Game.Package.Advanced;
 using Snap.Hutao.Remastered.Service.Game.Scheme;
@@ -35,7 +35,8 @@ public interface IServerSwitchService
 
 /// <summary>
 /// 无 UI 区服转换：复用 PackageConverter 的官方下载与文件替换流程。
-/// 目标只支持「官服 / 国际服官服」两种常用 Scheme。
+/// <paramref name="gamePath"/> 为可执行文件路径（YuanShen.exe / GenshinImpact.exe）；
+/// 为空时使用胡桃设置里已保存的游戏路径。
 /// </summary>
 [Service(ServiceLifetime.Singleton, typeof(IServerSwitchService))]
 public sealed partial class ServerSwitchService : IServerSwitchService
@@ -54,15 +55,10 @@ public sealed partial class ServerSwitchService : IServerSwitchService
         bool targetOversea = IsOverseaToken(target);
         string statusPath = Path.Combine(HutaoRuntime.DataDirectory, "ServerSwitch.status.json");
 
-        if (!string.IsNullOrWhiteSpace(gamePath) && !string.Equals(launchOptions.GamePathEntry.Value?.Path, gamePath, StringComparison.OrdinalIgnoreCase))
+        IGameFileSystem? fileSystem = TryCreateFileSystem(gamePath, out string error);
+        if (fileSystem is null)
         {
-            launchOptions.GamePathEntry.Value = GamePathEntry.Create(gamePath);
-        }
-
-        if (launchOptions.TryGetGameFileSystem(nameof(SwitchAsync), out IGameFileSystem? fileSystem) != GameFileSystemErrorKind.None
-            || fileSystem is null)
-        {
-            return new(false, "未选择游戏路径（请先设置游戏目录）");
+            return new(false, error);
         }
 
         try
@@ -152,6 +148,38 @@ public sealed partial class ServerSwitchService : IServerSwitchService
         {
             fileSystem.Dispose();
         }
+    }
+
+    private IGameFileSystem? TryCreateFileSystem(string? gamePath, out string error)
+    {
+        if (!string.IsNullOrWhiteSpace(gamePath))
+        {
+            if (!File.Exists(gamePath))
+            {
+                error = $"游戏可执行文件不存在：{gamePath}";
+                return null;
+            }
+
+            AsyncReaderWriterLock gate = new();
+            if (!gate.TryReaderLock(nameof(SwitchAsync), out AsyncReaderWriterLock.Releaser releaser))
+            {
+                error = "无法锁定游戏路径";
+                return null;
+            }
+
+            error = string.Empty;
+            return GameFileSystem.Create(gamePath, releaser);
+        }
+
+        if (launchOptions.TryGetGameFileSystem(nameof(SwitchAsync), out IGameFileSystem? fileSystem) != GameFileSystemErrorKind.None
+            || fileSystem is null)
+        {
+            error = "未选择游戏路径（请先设置游戏目录，或使用 --game-path <exe 路径>）";
+            return null;
+        }
+
+        error = string.Empty;
+        return fileSystem;
     }
 
     private static bool IsOverseaToken(string target)

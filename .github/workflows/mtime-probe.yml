@@ -1,0 +1,35 @@
+name: mtime-probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - name: Restore probe cache
+        uses: actions/cache/restore@v4
+        with:
+          path: probe
+          key: probe-${{ github.run_id }}
+          restore-keys: |
+            probe-
+
+      - name: Create or report
+        shell: pwsh
+        run: |
+          if (Test-Path "probe/file.txt") {
+            "RESTORED mtime: " + (Get-Item "probe/file.txt").LastWriteTime.ToString("o")
+            (Get-Item "probe/file.txt").LastWriteTime = "2020-01-02T00:00:00"
+          } else {
+            New-Item -ItemType Directory probe | Out-Null
+            Set-Content "probe/file.txt" "seed"
+            (Get-Item "probe/file.txt").LastWriteTime = "2020-01-01T00:00:00"
+            "SEEDED mtime: " + (Get-Item "probe/file.txt").LastWriteTime.ToString("o")
+          }
+
+      - name: Save probe cache
+        uses: actions/cache/save@v4
+        with:
+          path: probe
+          key: probe-${{ github.run_id }}

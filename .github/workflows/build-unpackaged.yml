@@ -44,7 +44,7 @@ jobs:
             -c Release -p:Platform=x64 `
             -p:RunAnalyzers=false -p:EnforceCodeStyleInBuild=false `
             -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false `
-            --no-restore -m
+            --no-restore -m -v:n
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -59,4 +59,5 @@ jobs:
         with:
           path: .
           key: workspace-${{ github.run_id }}
+
 

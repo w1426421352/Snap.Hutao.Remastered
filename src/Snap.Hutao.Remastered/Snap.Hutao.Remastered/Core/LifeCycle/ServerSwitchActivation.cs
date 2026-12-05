@@ -8,12 +8,13 @@ using System.IO;
 namespace Snap.Hutao.Remastered.Core.LifeCycle;
 
 /// <summary>
-/// 命令行触发的无 UI 区服转换：<c>--switch-server chinese|oversea</c>。
+/// 命令行触发的无 UI 区服转换：<c>--switch-server chinese|oversea [--game-path &lt;dir&gt;]</c>。
 /// 在单实例接管与 XAML 启动之前运行，完成后写结果文件并退出。
 /// </summary>
 internal static class ServerSwitchActivation
 {
     internal const string Argument = "--switch-server";
+    private const string GamePathArgument = "--game-path";
     private const string ResultFileName = "ServerSwitch.last";
 
     public static bool IsRequested(string[] args)
@@ -23,7 +24,8 @@ internal static class ServerSwitchActivation
 
     public static void RunHeadless(string[] args)
     {
-        string? target = GetTarget(args);
+        string? target = GetArgument(args, Argument);
+        string? gamePath = GetArgument(args, GamePathArgument);
         int exitCode = 1;
         string? detail = null;
 
@@ -41,7 +43,7 @@ internal static class ServerSwitchActivation
             IServerSwitchService service = serviceProvider.GetRequiredService<IServerSwitchService>();
 
             using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(30));
-            ServerSwitchResult result = service.SwitchAsync(target!, timeout.Token).AsTask().GetAwaiter().GetResult();
+            ServerSwitchResult result = service.SwitchAsync(target!, gamePath, timeout.Token).AsTask().GetAwaiter().GetResult();
             exitCode = result.Ok ? 0 : 1;
             detail = result.Message;
         }
@@ -55,11 +57,11 @@ internal static class ServerSwitchActivation
         Environment.ExitCode = exitCode;
     }
 
-    private static string? GetTarget(string[] args)
+    private static string? GetArgument(string[] args, string name)
     {
         for (int index = 0; index < args.Length - 1; index++)
         {
-            if (string.Equals(args[index], Argument, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(args[index], name, StringComparison.OrdinalIgnoreCase))
             {
                 return args[index + 1];
             }

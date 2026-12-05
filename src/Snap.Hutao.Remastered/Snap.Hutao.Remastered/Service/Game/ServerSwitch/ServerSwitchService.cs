@@ -5,6 +5,7 @@ using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Model.Intrinsic;
 using Snap.Hutao.Remastered.Service.Game.Configuration;
 using Snap.Hutao.Remastered.Service.Game.FileSystem;
+using Snap.Hutao.Remastered.Service.Game.PathAbstraction;
 using Snap.Hutao.Remastered.Service.Game.Package;
 using Snap.Hutao.Remastered.Service.Game.Package.Advanced;
 using Snap.Hutao.Remastered.Service.Game.Scheme;
@@ -29,7 +30,7 @@ public sealed class ServerSwitchResult
 
 public interface IServerSwitchService
 {
-    ValueTask<ServerSwitchResult> SwitchAsync(string target, CancellationToken token = default);
+    ValueTask<ServerSwitchResult> SwitchAsync(string target, string? gamePath, CancellationToken token = default);
 }
 
 /// <summary>
@@ -48,15 +49,20 @@ public sealed partial class ServerSwitchService : IServerSwitchService
     [GeneratedConstructor]
     public partial ServerSwitchService(IServiceProvider serviceProvider);
 
-    public async ValueTask<ServerSwitchResult> SwitchAsync(string target, CancellationToken token = default)
+    public async ValueTask<ServerSwitchResult> SwitchAsync(string target, string? gamePath, CancellationToken token = default)
     {
         bool targetOversea = IsOverseaToken(target);
         string statusPath = Path.Combine(HutaoRuntime.DataDirectory, "ServerSwitch.status.json");
 
+        if (!string.IsNullOrWhiteSpace(gamePath) && !string.Equals(launchOptions.GamePathEntry.Value?.Path, gamePath, StringComparison.OrdinalIgnoreCase))
+        {
+            launchOptions.GamePathEntry.Value = GamePathEntry.Create(gamePath);
+        }
+
         if (launchOptions.TryGetGameFileSystem(nameof(SwitchAsync), out IGameFileSystem? fileSystem) != GameFileSystemErrorKind.None
             || fileSystem is null)
         {
-            return new(false, "未选择游戏路径（请先在胡桃里设置游戏目录）");
+            return new(false, "未选择游戏路径（请先设置游戏目录）");
         }
 
         try

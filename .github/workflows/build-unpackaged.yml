@@ -6,20 +6,39 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET
+      - name: Setup .NET (with NuGet cache)
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+
+      - name: Cache plugin SDK build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            src/Snap.Hutao.Plugin.SDK/**/obj
+            src/Snap.Hutao.Plugin.SDK/**/bin
+            src/Snap.Hutao.Plugin.SDK/artifacts
+          key: sdk-${{ runner.os }}-${{ hashFiles('src/Snap.Hutao.Plugin.SDK/**', 'Directory.Packages.props') }}
+          restore-keys: |
+            sdk-${{ runner.os }}-
 
       - name: Publish (unpackaged, self-contained)
         shell: pwsh
         run: |
           dotnet publish "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
-            -c Release --self-contained true -p:Platform=x64 -o dist
+            -c Release --self-contained true -p:Platform=x64 `
+            -p:RunAnalyzers=false -p:EnforceCodeStyleInBuild=false `
+            -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false `
+            -o dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

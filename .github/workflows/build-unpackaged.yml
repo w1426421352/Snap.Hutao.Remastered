@@ -31,27 +31,18 @@ jobs:
           restore-keys: |
             sdk-${{ runner.os }}-
 
-      - name: Cache app intermediates (XAML compile output)
-        uses: actions/cache@v4
-        with:
-          path: |
-            src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/obj
-          key: appobj-${{ runner.os }}-${{ hashFiles('src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/**/*.xaml', 'src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/Snap.Hutao.Remastered.csproj', 'src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/**/*.resx', 'Directory.Packages.props', 'src/Snap.Hutao.Plugin.SDK/**') }}
-          restore-keys: |
-            appobj-${{ runner.os }}-
-
-      - name: Publish (unpackaged, self-contained)
+      - name: Build (Release, x64)
         shell: pwsh
         run: |
-          dotnet publish "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
-            -c Release --self-contained true -p:Platform=x64 `
+          dotnet build "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
+            -c Release -p:Platform=x64 `
             -p:RunAnalyzers=false -p:EnforceCodeStyleInBuild=false `
             -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false `
-            -o dist
+            -m
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: Snap.Hutao-Unpackaged
-          path: dist
+          path: src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/bin/x64/Release/net11.0-windows10.0.26100.0/win-x64
           retention-days: 7

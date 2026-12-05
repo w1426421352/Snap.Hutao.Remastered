@@ -10,28 +10,32 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Restore full workspace (sources + build outputs)
+        uses: actions/cache/restore@v4
+        with:
+          path: .
+          key: workspace-${{ github.run_id }}
+          restore-keys: |
+            workspace-
 
-      - name: Setup .NET (with NuGet cache)
+      - name: Sync workspace to the triggering commit
+        shell: pwsh
+        run: |
+          if (-not (Test-Path ".git")) {
+            git clone --no-checkout https://github.com/${{ github.repository }}.git .
+          }
+          git remote set-url origin https://github.com/${{ github.repository }}.git
+          git fetch --depth=1 origin ${{ github.sha }}
+          if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
+          git checkout -f ${{ github.sha }}
+          if ($LASTEXITCODE -ne 0) { throw "git checkout failed" }
+
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11
-          cache: true
-          cache-dependency-path: Directory.Packages.props
 
-      - name: Cache plugin SDK build artifacts
-        uses: actions/cache@v4
-        with:
-          path: |
-            src/Snap.Hutao.Plugin.SDK/**/obj
-            src/Snap.Hutao.Plugin.SDK/**/bin
-            src/Snap.Hutao.Plugin.SDK/artifacts
-          key: sdk-${{ runner.os }}-${{ hashFiles('src/Snap.Hutao.Plugin.SDK/**', 'Directory.Packages.props') }}
-          restore-keys: |
-            sdk-${{ runner.os }}-
-
-      - name: Build (Release, x64)
+      - name: Build (Release, x64, incremental)
         shell: pwsh
         run: |
           dotnet build "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
@@ -46,3 +50,10 @@ jobs:
           name: Snap.Hutao-Unpackaged
           path: src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/bin/x64/Release/net11.0-windows10.0.26100.0/win-x64
           retention-days: 7
+
+      - name: Save full workspace for the next run
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .
+          key: workspace-${{ github.run_id }}

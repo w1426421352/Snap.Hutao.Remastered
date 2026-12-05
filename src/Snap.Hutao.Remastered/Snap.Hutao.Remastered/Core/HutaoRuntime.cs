@@ -104,7 +104,9 @@ public static class HutaoRuntime
 
     public static ValueDirectory GetDataServerCacheDirectory()
     {
-        string directory = Path.Combine(DataDirectory, "ServerCache");
+        string directory = Environment.GetEnvironmentVariable("SNAP_HUTAO_SERVER_CACHE") is { Length: > 0 } serverCacheOverride
+            ? serverCacheOverride
+            : Path.Combine(DataDirectory, "ServerCache");
         Directory.CreateDirectory(directory);
         return string.Intern(directory);
     }

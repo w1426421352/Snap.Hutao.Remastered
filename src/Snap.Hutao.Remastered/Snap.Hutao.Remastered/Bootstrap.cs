@@ -48,6 +48,14 @@ public static partial class Bootstrap
             return;
         }
 
+        // 无 UI 区服转换：--switch-server chinese|oversea（在单实例接管之前运行）
+        if (ServerSwitchActivation.IsRequested(args))
+        {
+            ServerSwitchActivation.RunHeadless(args);
+            SentrySdk.Flush();
+            return;
+        }
+
         using SingleInstanceCoordinator instance = SingleInstanceCoordinator.Acquire(args);
 
         if (instance.State is SingleInstanceState.Redirected)

@@ -37,20 +37,21 @@ jobs:
           cache: true
           cache-dependency-path: Directory.Packages.props
 
-      - name: Build (Release, x64, incremental)
+      - name: Publish (unpackaged, self-contained, no R2R)
         shell: pwsh
         run: |
-          dotnet build "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
-            -c Release -p:Platform=x64 `
+          dotnet publish "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
+            -c Release --self-contained true -p:Platform=x64 `
+            -p:PublishReadyToRun=false `
             -p:RunAnalyzers=false -p:EnforceCodeStyleInBuild=false `
             -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false `
-            --no-restore -p:PublishReadyToRun=false -m -v:n
+            --no-restore -m -v:n -o dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: Snap.Hutao-Unpackaged
-          path: src/Snap.Hutao.Remastered/Snap.Hutao.Remastered/bin/x64/Release/net11.0-windows10.0.26100.0/win-x64
+          path: dist
           retention-days: 7
 
       - name: Save full workspace for the next run
@@ -59,6 +60,7 @@ jobs:
         with:
           path: .
           key: workspace-${{ github.run_id }}
+
 
 
 

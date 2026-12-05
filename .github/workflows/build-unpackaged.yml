@@ -1,0 +1,29 @@
+name: Build Unpackaged
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11
+
+      - name: Publish (unpackaged, self-contained)
+        shell: pwsh
+        run: |
+          dotnet publish "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
+            -c Release --self-contained true -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -o dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snap.Hutao-Unpackaged
+          path: dist
+          retention-days: 7

@@ -102,7 +102,9 @@ public static class HutaoRuntime
 
     public static ValueDirectory GetDataServerCacheDirectory()
     {
-        string directory = Path.Combine(DataDirectory, "ServerCache");
+        string directory = Environment.GetEnvironmentVariable("SNAP_HUTAO_SERVER_CACHE") is { Length: > 0 } serverCacheOverride
+            ? serverCacheOverride
+            : Path.Combine(DataDirectory, "ServerCache");
         Directory.CreateDirectory(directory);
         return string.Intern(directory);
     }
@@ -144,6 +146,13 @@ public static class HutaoRuntime
 
     private static string InitializeDataDirectory()
     {
+        // 绿色版：数据目录完全隔离到 SNAP_HUTAO_PROFILE_ROOT，绝不读写官方版的数据目录
+        if (Environment.GetEnvironmentVariable("SNAP_HUTAO_PROFILE_ROOT") is { Length: > 0 } profileRoot)
+        {
+            Directory.CreateDirectory(profileRoot);
+            return profileRoot;
+        }
+
         // Delete the previous data folder if it exists
         try
         {

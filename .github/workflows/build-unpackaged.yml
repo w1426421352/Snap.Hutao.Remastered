@@ -1,0 +1,66 @@
+name: Build Unpackaged
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+    steps:
+      - name: Restore full workspace (sources + build outputs)
+        uses: actions/cache/restore@v4
+        with:
+          path: .
+          key: workspace-${{ github.run_id }}
+          restore-keys: |
+            workspace-
+
+      - name: Sync workspace to the triggering commit
+        shell: pwsh
+        run: |
+          if (-not (Test-Path ".git")) {
+            git clone --no-checkout https://github.com/${{ github.repository }}.git .
+          }
+          git remote set-url origin https://github.com/${{ github.repository }}.git
+          git fetch --depth=1 origin ${{ github.sha }}
+          if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
+          git checkout -f ${{ github.sha }}
+          if ($LASTEXITCODE -ne 0) { throw "git checkout failed" }
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11
+
+      - name: Restore
+        shell: pwsh
+        run: |
+          dotnet restore "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
+            -p:Platform=x64 -p:PublishReadyToRun=false
+
+      - name: Publish (unpackaged, self-contained, no R2R)
+        shell: pwsh
+        run: |
+          dotnet publish "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" `
+            -c Release --self-contained true -p:Platform=x64 `
+            -p:PublishReadyToRun=false `
+            -p:RunAnalyzers=false -p:EnforceCodeStyleInBuild=false `
+            -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false `
+            --no-restore -m -o dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snap.Hutao-Unpackaged
+          path: dist
+          retention-days: 7
+
+      - name: Save full workspace for the next run
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .
+          key: workspace-${{ github.run_id }}

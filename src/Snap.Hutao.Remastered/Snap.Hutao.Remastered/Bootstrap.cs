@@ -57,6 +57,15 @@ public static partial class Bootstrap
         ComWrappersSupport.InitializeComWrappers();
         using IDisposable telemetry = LoggerFactoryExtension.InitializeSentry();
 
+        // 无 UI 区服转换：--switch-server chinese|oversea [--game-path <exe>]
+        // 在单实例接管之前运行，转换完成后直接退出，不启动 XAML。
+        if (ServerSwitchActivation.IsRequested(args))
+        {
+            ServerSwitchActivation.RunHeadless(args);
+            SentrySdk.Flush();
+            return;
+        }
+
         bool hasRunningInstance = HasRunningInstance();
 
         // 1. Another instance is already running, hand this activation over to it.

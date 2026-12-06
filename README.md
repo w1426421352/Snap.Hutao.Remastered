@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="https://static.snaphutaorp.org/HutaoBanner.png" alt="Snap Hutao Remastered Banner"/>
 </p>
 
@@ -60,6 +60,24 @@ Snap Hutao is an open-source Genshin Impact toolkit under MIT license, designed 
 
 **English**  
 You can download the latest version installer from GitHub Releases page to install Snap Hutao。  
+
+---
+
+## 🧩 本 Fork 的改造：无 UI 转服（绿色版） / Headless Server Switch
+
+本 fork 在官方 tag 基础上增加了**命令行转服入口**，便于自动化调用：
+
+```powershell
+Snap.Hutao.Remastered.exe --switch-server chinese|oversea --game-path "<游戏 exe 路径>"
+```
+
+- 复用官方 `PackageConverter` 的下载 / 备份 / 替换流程，不修改游戏客户端逻辑；
+- 不启动 XAML、无需手动点界面；进度写 `ServerSwitch.status.json`，结果写 `ServerSwitch.last`；
+- 绿色版数据目录由 `SNAP_HUTAO_PROFILE_ROOT` 隔离，转服缓存可用 `SNAP_HUTAO_SERVER_CACHE` 复用官方版；
+- **必须基于与官方相同的 tag 构建**，否则官方版会提示「缺少一个版本来源 / 游戏脚本版本缺失」；
+- 构建必须 `dotnet publish`，并加 `-p:PublishReadyToRun=false`（否则每次多编译约 4 分钟 R2R）。
+
+完整发布流程、补丁清单与已知坑见 [`docs/headless-server-switch.md`](docs/headless-server-switch.md)。
 
 ---
 
